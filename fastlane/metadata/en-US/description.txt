@@ -1,0 +1,12 @@
+Agent Hub is the native iOS client for a self-hosted Agent Hub server. Manage the coding agents running on your own machine — Claude Code, Codex, DeepSeek and more — from your iPhone and iPad.
+
+• Projects, workspaces and sessions at a glance, with live busy / waiting status
+• Native chat rendering: Markdown, copyable code blocks, collapsible tool calls (edit diffs, commands and output, file reads, searches, to-do lists, thinking)
+• Answer permission requests anywhere: allow, always allow, deny, approve plans, answer the agent's questions
+• Switch permission mode and model; send, queue or interrupt messages; attach photos
+• Resume or fork past conversations, or open the tmux terminal
+• Claude Desktop remote page for administrators
+• Two-factor sign-in; session credentials stay in the Keychain
+• Designed for iOS 26 Liquid Glass, in light and dark
+
+Requires an Agent Hub server you host yourself. The app collects no data; everything travels only between your device and your server.

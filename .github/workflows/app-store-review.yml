@@ -1,0 +1,45 @@
+name: App Store review
+
+# Manual: upload metadata (fastlane/metadata) and submit an already-processed TestFlight build for review.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Marketing version in App Store Connect (e.g. 1.0.0)"
+        required: true
+      build_number:
+        description: "Build number of the processed TestFlight build"
+        required: true
+      submit:
+        description: "Submit for review (false = only upload metadata)"
+        type: boolean
+        default: true
+
+jobs:
+  review:
+    runs-on: macos-26
+    timeout-minutes: 30
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+      BUNDLE_ID: ${{ vars.BUNDLE_ID }}
+      APP_VERSION: ${{ inputs.version }}
+      BUILD_NUMBER: ${{ inputs.build_number }}
+      SUBMIT: ${{ inputs.submit }}
+      # Review contact + demo account live in secrets so nothing personal is committed.
+      REVIEW_FIRST_NAME: ${{ secrets.REVIEW_FIRST_NAME }}
+      REVIEW_LAST_NAME: ${{ secrets.REVIEW_LAST_NAME }}
+      REVIEW_PHONE: ${{ secrets.REVIEW_PHONE }}
+      REVIEW_EMAIL: ${{ secrets.REVIEW_EMAIL }}
+      REVIEW_DEMO_USER: ${{ secrets.REVIEW_DEMO_USER }}
+      REVIEW_DEMO_PASSWORD: ${{ secrets.REVIEW_DEMO_PASSWORD }}
+      REVIEW_SERVER_URL: ${{ secrets.REVIEW_SERVER_URL }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.3"
+          bundler-cache: true
+      - name: Deliver
+        run: bundle exec fastlane ios submit_review

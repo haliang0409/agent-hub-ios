@@ -1,0 +1,3 @@
+# TODO: set your bundle id here or via the repository variable BUNDLE_ID (used by CI)
+bundle_id = ENV["BUNDLE_ID"].to_s
+app_identifier(bundle_id.empty? ? "com.example.agenthub" : bundle_id)

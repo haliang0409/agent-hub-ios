@@ -1,0 +1,19 @@
+# Xcode / XcodeGen
+*.xcodeproj/
+*.xcworkspace/
+xcuserdata/
+DerivedData/
+build/
+*.ipa
+*.xcarchive
+Config/Local.xcconfig
+# fastlane
+fastlane/report.xml
+fastlane/Preview.html
+fastlane/screenshots/**/*.png
+fastlane/test_output
+fastlane/metadata/review_information/
+*.p8
+.DS_Store
+.bundle/
+vendor/bundle/

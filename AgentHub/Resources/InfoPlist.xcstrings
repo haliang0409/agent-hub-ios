@@ -1,0 +1,20 @@
+{
+  "sourceLanguage" : "zh-Hans",
+  "strings" : {
+    "CFBundleDisplayName" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Agent Hub" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "Agent Hub" } }
+      }
+    },
+    "NSLocalNetworkUsageDescription" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Connect to the Agent Hub server you host on your local network." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "连接你在局域网中自建的 Agent Hub 服务器。" } }
+      }
+    }
+  },
+  "version" : "1.0"
+}

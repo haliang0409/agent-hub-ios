@@ -1,0 +1,11 @@
+Agent Hub is a native client for a self-hosted Agent Hub server (an open web UI that runs coding agents such as Claude Code, Codex and DeepSeek on the user's own machine). The app does not work without a server, so we run a demo server for review.
+
+How to sign in:
+1. Launch the app. In "服务器地址 / Server Address" enter: {{SERVER_URL}}
+2. Enter the demo username and password from the App Review Information fields, then tap "登录 / Sign In". The demo account has no two-factor authentication.
+3. Open a project and workspace in the "会话 / Sessions" tab, tap the compose button to start a chat, and send a message. Tool permission requests appear at the bottom (Allow / Deny).
+
+Notes:
+- The UI language follows the device (Simplified Chinese and English).
+- All data stays on the user's own server; the app has no analytics, tracking or account system of its own.
+- Plain-HTTP servers are allowed (NSAllowsArbitraryLoads) because users connect to their own self-hosted machines, often by IP address on private networks.

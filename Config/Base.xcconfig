@@ -1,0 +1,13 @@
+// Shared build settings. Override locally in Config/Local.xcconfig (git-ignored) or on the
+// xcodebuild command line (CI passes DEVELOPMENT_TEAM / AH_BUNDLE_ID / CURRENT_PROJECT_VERSION).
+
+// TODO: your bundle identifier (must match the App ID in App Store Connect).
+// CI overrides it with the repository variable BUNDLE_ID.
+AH_BUNDLE_ID = com.example.agenthub
+// TODO: your Apple Developer Team ID (10 characters), or pass DEVELOPMENT_TEAM=… to xcodebuild
+DEVELOPMENT_TEAM =
+
+MARKETING_VERSION = 1.0.0
+CURRENT_PROJECT_VERSION = 1
+
+#include? "Local.xcconfig"

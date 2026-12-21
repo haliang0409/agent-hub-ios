@@ -1,0 +1,48 @@
+default_platform(:ios)
+
+platform :ios do
+  desc "Upload App Store metadata and submit an existing TestFlight build for review"
+  lane :submit_review do
+    api_key = app_store_connect_api_key(
+      key_id: ENV.fetch("ASC_KEY_ID"),
+      issuer_id: ENV.fetch("ASC_ISSUER_ID"),
+      key_content: ENV.fetch("ASC_KEY_P8"),
+      is_key_content_base64: true,
+      in_house: false
+    )
+
+    # Review notes: template in the repo, demo server URL injected from a secret (never committed).
+    notes = File.read(File.join(__dir__, "review_notes.txt"))
+    notes = notes.gsub("{{SERVER_URL}}", ENV.fetch("REVIEW_SERVER_URL", "TODO: demo server URL"))
+
+    deliver(
+      api_key: api_key,
+      app_version: ENV.fetch("APP_VERSION"),
+      build_number: ENV.fetch("BUILD_NUMBER"),
+      platform: "ios",
+      metadata_path: File.join(__dir__, "metadata"),
+      skip_binary_upload: true,
+      skip_screenshots: true,           # TODO: upload screenshots once (App Store Connect or fastlane/screenshots)
+      skip_app_version_update: false,
+      force: true,                      # no HTML preview / prompt in CI
+      run_precheck_before_submit: true,
+      precheck_include_in_app_purchases: false,
+      submit_for_review: ENV.fetch("SUBMIT", "true") != "false",
+      automatic_release: false,
+      app_review_information: {
+        first_name: ENV.fetch("REVIEW_FIRST_NAME", "TODO"),
+        last_name: ENV.fetch("REVIEW_LAST_NAME", "TODO"),
+        phone_number: ENV.fetch("REVIEW_PHONE", "TODO"),
+        email_address: ENV.fetch("REVIEW_EMAIL", "TODO"),
+        demo_user: ENV.fetch("REVIEW_DEMO_USER", "TODO"),
+        demo_password: ENV.fetch("REVIEW_DEMO_PASSWORD", "TODO"),
+        notes: notes
+      },
+      submission_information: {
+        add_id_info_uses_idfa: false,
+        export_compliance_uses_encryption: false,
+        content_rights_contains_third_party_content: false
+      }
+    )
+  end
+end
