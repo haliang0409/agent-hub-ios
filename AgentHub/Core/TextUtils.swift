@@ -1,8 +1,8 @@
 import Foundation
 
 enum TextUtils {
-    nonisolated(unsafe) private static let ansi = try? NSRegularExpression(pattern: "\u{1B}\\[[0-9;?]*[ -/]*[@-~]|\u{1B}\\][^\u{07}]*\u{07}")
-    nonisolated(unsafe) private static let reminder = try? NSRegularExpression(pattern: "<system-reminder>[\\s\\S]*?</system-reminder>")
+    private static let ansi = try? NSRegularExpression(pattern: "\u{1B}\\[[0-9;?]*[ -/]*[@-~]|\u{1B}\\][^\u{07}]*\u{07}")
+    private static let reminder = try? NSRegularExpression(pattern: "<system-reminder>[\\s\\S]*?</system-reminder>")
 
     static func replacing(_ re: NSRegularExpression?, in s: String, with t: String = "") -> String {
         guard let re else { return s }
