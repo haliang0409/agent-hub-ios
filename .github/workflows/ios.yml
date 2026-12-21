@@ -18,10 +18,10 @@ jobs:
     runs-on: macos-26
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - uses: maxim-lobanov/setup-xcode@v1
         with:
-          xcode-version: latest-stable
+          xcode-version: '26.x'   # pin the major; macos-26 images ship several 26.x builds
       - name: Install XcodeGen
         run: brew install xcodegen
       - name: String catalog is up to date
@@ -40,6 +40,9 @@ jobs:
             -destination 'generic/platform=iOS Simulator' \
             CODE_SIGNING_ALLOWED=NO \
             > build.log 2>&1 || (grep -E "error:|warning: .*Sendable" build.log | head -100; tail -150 build.log; exit 1)
+          xcodebuild -version
+          echo "Compiler warnings: $(grep -cE '\.swift:[0-9]+:[0-9]+: warning:' build.log || true)"
+          grep -E '\.swift:[0-9]+:[0-9]+: warning:' build.log | sort -u | head -50 || true
 
   # Archive + upload to TestFlight. Runs for tags v* (v1.2.3 sets the marketing version) or manually.
   testflight:
@@ -56,31 +59,46 @@ jobs:
       BUNDLE_ID: ${{ vars.BUNDLE_ID }}
       BUILD_NUMBER: ${{ github.run_number }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: maxim-lobanov/setup-xcode@v1
-        with:
-          xcode-version: latest-stable
-      - name: Install XcodeGen
-        run: brew install xcodegen
+      # Without signing secrets this job is a clean no-op (a notice, not a red X).
       - name: Check secrets
+        id: secrets
         run: |
-          for v in ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_P8 APPLE_TEAM_ID; do
-            if [ -z "${!v}" ]; then echo "::error::missing secret $v"; exit 1; fi
+          missing=""
+          for v in ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_P8 APPLE_TEAM_ID BUNDLE_ID; do
+            if [ -z "${!v}" ]; then missing="$missing $v"; fi
           done
-          if [ -z "$BUNDLE_ID" ]; then echo "::error::set the repository variable BUNDLE_ID (your App ID)"; exit 1; fi
+          if [ -n "$missing" ]; then
+            echo "::notice::TestFlight upload skipped; missing secrets/variables:$missing"
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v5
+        if: steps.secrets.outputs.ready == 'true'
+      - uses: maxim-lobanov/setup-xcode@v1
+        if: steps.secrets.outputs.ready == 'true'
+        with:
+          xcode-version: '26.x'
+      - name: Install XcodeGen
+        if: steps.secrets.outputs.ready == 'true'
+        run: brew install xcodegen
       - name: App Store Connect API key
+        if: steps.secrets.outputs.ready == 'true'
         run: |
           mkdir -p "$RUNNER_TEMP/keys"
           printf '%s' "$ASC_KEY_P8" | base64 --decode > "$RUNNER_TEMP/keys/AuthKey_${ASC_KEY_ID}.p8"
           echo "ASC_KEY_PATH=$RUNNER_TEMP/keys/AuthKey_${ASC_KEY_ID}.p8" >> "$GITHUB_ENV"
       - name: Versions
+        if: steps.secrets.outputs.ready == 'true'
         run: |
           OFFSET="${{ vars.BUILD_NUMBER_OFFSET }}"
           echo "BUILD_NUMBER=$(( ${OFFSET:-0} + BUILD_NUMBER ))" >> "$GITHUB_ENV"
           if [[ "$GITHUB_REF" == refs/tags/v* ]]; then echo "MARKETING_VERSION=${GITHUB_REF#refs/tags/v}" >> "$GITHUB_ENV"; fi
       - name: Generate project
+        if: steps.secrets.outputs.ready == 'true'
         run: xcodegen generate
       - name: Archive
+        if: steps.secrets.outputs.ready == 'true'
         run: |
           set -o pipefail
           EXTRA=()
@@ -102,6 +120,7 @@ jobs:
             "${EXTRA[@]}" \
             > archive.log 2>&1 || (grep -E "error:" archive.log | head -100; tail -150 archive.log; exit 1)
       - name: Export & upload to App Store Connect
+        if: steps.secrets.outputs.ready == 'true'
         run: |
           cat > "$RUNNER_TEMP/ExportOptions.plist" <<PLIST
           <?xml version="1.0" encoding="UTF-8"?>
