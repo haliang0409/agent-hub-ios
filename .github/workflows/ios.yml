@@ -15,13 +15,13 @@ jobs:
   # Fast compile check on every push: Simulator build, no signing.
   build:
     name: Compile check
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v5
       - uses: maxim-lobanov/setup-xcode@v1
         with:
-          xcode-version: '26.x'   # pin the major; macos-26 images ship several 26.x builds
+          xcode-version: '27.2'   # iOS 27 SDK; the xcode-27 image ships 27.0–27.3 (27.3 is an RC)
       - name: Install XcodeGen
         run: brew install xcodegen
       - name: String catalog is up to date
@@ -41,6 +41,7 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             > build.log 2>&1 || (grep -E "error:|warning: .*Sendable" build.log | head -100; tail -150 build.log; exit 1)
           xcodebuild -version
+          echo "iOS SDK: $(xcrun --sdk iphoneos --show-sdk-version)"
           grep -E '\.swift:[0-9]+:[0-9]+: warning:' build.log | sort -u > warnings.txt || true
           echo "Compiler warnings (unique): $(wc -l < warnings.txt)"
           head -50 warnings.txt
@@ -50,7 +51,7 @@ jobs:
     name: Archive → TestFlight
     needs: build
     if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/v')
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 60
     env:
       ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
@@ -79,7 +80,7 @@ jobs:
       - uses: maxim-lobanov/setup-xcode@v1
         if: steps.secrets.outputs.ready == 'true'
         with:
-          xcode-version: '26.x'
+          xcode-version: '27.2'
       - name: Install XcodeGen
         if: steps.secrets.outputs.ready == 'true'
         run: brew install xcodegen
@@ -97,7 +98,11 @@ jobs:
           if [[ "$GITHUB_REF" == refs/tags/v* ]]; then echo "MARKETING_VERSION=${GITHUB_REF#refs/tags/v}" >> "$GITHUB_ENV"; fi
       - name: Generate project
         if: steps.secrets.outputs.ready == 'true'
-        run: xcodegen generate
+        run: |
+          xcodegen generate
+          xcodebuild -version
+          echo "iOS SDK: $(xcrun --sdk iphoneos --show-sdk-version) ($(xcrun --sdk iphoneos --show-sdk-build-version))"
+          echo "Built with $(xcodebuild -version | head -1), iOS SDK $(xcrun --sdk iphoneos --show-sdk-version)" >> "$GITHUB_STEP_SUMMARY"
       - name: Archive
         if: steps.secrets.outputs.ready == 'true'
         run: |

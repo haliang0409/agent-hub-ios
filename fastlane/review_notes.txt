@@ -8,4 +8,4 @@ How to sign in:
 Notes:
 - The UI language follows the device (Simplified Chinese and English).
 - All data stays on the user's own server; the app has no analytics, tracking or account system of its own.
-- Plain-HTTP servers are allowed (NSAllowsArbitraryLoads) because users connect to their own self-hosted machines, often by IP address on private networks.
+- The app uses HTTPS only (no App Transport Security exceptions). The demo server runs in an isolated sandbox with a sample project; its agent returns canned replies and does not call any AI model.

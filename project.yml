@@ -5,7 +5,7 @@ options:
     iOS: "26.0"
   developmentLanguage: zh-Hans
   createIntermediateGroups: true
-  xcodeVersion: "26.0"
+  xcodeVersion: "27.0"
 configFiles:
   Debug: Config/Base.xcconfig
   Release: Config/Base.xcconfig
@@ -49,12 +49,8 @@ targets:
           - UIInterfaceOrientationPortraitUpsideDown
           - UIInterfaceOrientationLandscapeLeft
           - UIInterfaceOrientationLandscapeRight
-        # The server is self-hosted and often reached over plain HTTP by IP address.
-        # NOTE: App Review may question NSAllowsArbitraryLoads; prefer HTTPS on the server (see README).
-        NSAppTransportSecurity:
-          NSAllowsArbitraryLoads: true
-          NSAllowsArbitraryLoadsInWebContent: true
-          NSAllowsLocalNetworking: true
+        # HTTPS only. No ATS exceptions: servers must present a valid TLS certificate.
+        # (iOS already exempts IP addresses, unqualified host names and .local hosts from ATS.)
         NSLocalNetworkUsageDescription: 连接你在局域网中自建的 Agent Hub 服务器。
     settings:
       base:

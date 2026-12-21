@@ -44,7 +44,7 @@ struct LoginView: View {
                         }
                     } else {
                         field {
-                            TextField("服务器地址", text: $server, prompt: Text(verbatim: "https://your-server:7681"))
+                            TextField("服务器地址", text: $server, prompt: Text(verbatim: "https://agent-hub.example.com"))
                                 .keyboardType(.URL)
                                 .textContentType(.URL)
                                 .textInputAutocapitalization(.never)

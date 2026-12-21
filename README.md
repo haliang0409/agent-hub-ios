@@ -14,7 +14,7 @@
 
 ## 构建
 
-需要 macOS + Xcode 26 与 [XcodeGen](https://github.com/yonaskolb/XcodeGen)：
+需要 macOS + Xcode 27（iOS 27 SDK，部署目标 iOS 26.0）与 [XcodeGen](https://github.com/yonaskolb/XcodeGen)：
 
 ```sh
 brew install xcodegen
@@ -38,6 +38,6 @@ open AgentHub.xcodeproj
 
 ## 说明
 
-- 允许明文 HTTP（`NSAllowsArbitraryLoads`）以便连接自建服务器；上架审核可能要求说明理由，建议服务器启用 HTTPS。
+- 只支持 HTTPS（无 ATS 例外）：服务器需要有效证书，建议用反向代理（Caddy / Nginx）加 Let's Encrypt。不带协议的地址默认补 `https://`。
 - iOS 不允许后台常驻 SSE，通知只在 App 处于前台时送达；后台推送请使用服务器自带的 ntfy / Bark。
 - 隐私说明见 [PRIVACY.md](PRIVACY.md)。
