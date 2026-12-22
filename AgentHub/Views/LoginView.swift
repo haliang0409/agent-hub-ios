@@ -50,6 +50,7 @@ struct LoginView: View {
                                 .textInputAutocapitalization(.never)
                                 .autocorrectionDisabled()
                                 .focused($focus, equals: .server)
+                                .accessibilityIdentifier("login.server")
                                 .submitLabel(.next)
                                 .onSubmit { focus = .user }
                         }
@@ -59,6 +60,7 @@ struct LoginView: View {
                                 .textInputAutocapitalization(.never)
                                 .autocorrectionDisabled()
                                 .focused($focus, equals: .user)
+                                .accessibilityIdentifier("login.username")
                                 .submitLabel(.next)
                                 .onSubmit { focus = .password }
                         }
@@ -66,6 +68,7 @@ struct LoginView: View {
                             SecureField("密码", text: $password)
                                 .textContentType(.password)
                                 .focused($focus, equals: .password)
+                                .accessibilityIdentifier("login.password")
                                 .submitLabel(.go)
                                 .onSubmit(submit)
                         }
@@ -82,6 +85,7 @@ struct LoginView: View {
                     .buttonStyle(.glassProminent)
                     .controlSize(.extraLarge)
                     .disabled(!canSubmit)
+                    .accessibilityIdentifier("login.submit")
 
                     if ticket != nil {
                         Button("返回") { ticket = nil; code = ""; error = nil }

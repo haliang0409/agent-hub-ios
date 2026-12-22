@@ -65,12 +65,33 @@ targets:
         ENABLE_PREVIEWS: YES
         SUPPORTS_MACCATALYST: NO
         SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD: NO
+  AgentHubUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: AgentHubUITests
+    dependencies:
+      - target: AgentHub
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(AH_BUNDLE_ID).uitests
+        GENERATE_INFOPLIST_FILE: YES
+        TARGETED_DEVICE_FAMILY: "1,2"
+        TEST_TARGET_NAME: AgentHub
+        SWIFT_VERSION: "5.0"
+        SWIFT_STRICT_CONCURRENCY: minimal
+        CODE_SIGN_STYLE: Automatic
 schemes:
   AgentHub:
     build:
       targets:
         AgentHub: all
+        AgentHubUITests: [test]
     run:
       config: Debug
+    test:
+      config: Debug
+      targets:
+        - AgentHubUITests
     archive:
       config: Release
