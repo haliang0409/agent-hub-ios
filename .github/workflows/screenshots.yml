@@ -7,7 +7,7 @@ on:
     inputs:
       devices:
         description: "Simulator names, comma separated (first match of each prefix)"
-        default: "iPhone 17 Pro Max,iPad Pro 13-inch"
+        default: "iPhone 18 Pro Max,iPad Pro 13-inch"
       languages:
         description: "App languages"
         default: "zh-Hans,en"
@@ -68,7 +68,8 @@ jobs:
               xcrun simctl status_bar "$UDID" override --time "9:41" --dataNetwork wifi --wifiMode active --wifiBars 3 --cellularMode active --cellularBars 4 --batteryState charged --batteryLevel 100
               echo "== $d ($UDID) $l"
               TEST_RUNNER_AH_LANG="$l" TEST_RUNNER_SCREENSHOT_DIR="$OUT" TEST_RUNNER_SCREENSHOT_PREFIX="$KIND-$l" \
-              xcodebuild test-without-building \
+              perl -e 'alarm shift; exec @ARGV' 900 xcodebuild test-without-building \
+                -test-timeouts-enabled YES -default-test-execution-time-allowance 600 \
                 -project AgentHub.xcodeproj -scheme AgentHub \
                 -destination "id=$UDID" -derivedDataPath "$RUNNER_TEMP/dd" \
                 -resultBundlePath "$RUNNER_TEMP/r-$KIND-$l.xcresult" \
@@ -77,7 +78,7 @@ jobs:
               mkdir -p "$RUNNER_TEMP/att-$KIND-$l"
               xcrun xcresulttool export attachments --path "$RUNNER_TEMP/r-$KIND-$l.xcresult" --output-path "$RUNNER_TEMP/att-$KIND-$l" >/dev/null 2>&1 || true
               ls "$RUNNER_TEMP/att-$KIND-$l" || true
-              xcrun simctl shutdown "$UDID"
+              xcrun simctl shutdown "$UDID" || true
             done
           done
           # fallback: copy result-bundle attachments that are not on disk yet

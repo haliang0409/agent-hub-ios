@@ -12,78 +12,106 @@ final class ScreenshotTests: XCTestCase {
 
     override func setUp() {
         continueAfterFailure = true
+        executionTimeAllowance = 600
     }
 
     @MainActor
     func testScreenshots() throws {
         let lang = env["AH_LANG"] ?? "en"
+        let en = lang == "en"
+        if !isPhone { XCUIDevice.shared.orientation = .landscapeLeft }
         app = XCUIApplication()
-        app.launchArguments += ["-AppleLanguages", "(\(lang))", "-AppleLocale", lang == "en" ? "en_US" : "zh_CN"]
+        app.launchArguments += ["-AppleLanguages", "(\(lang))", "-AppleLocale", en ? "en_US" : "zh_CN"]
         app.launch()
 
         signInIfNeeded()
+        dismissSystemAlerts()
 
-        // 1. Projects / workspace sessions
-        XCTAssertTrue(app.staticTexts["weather-cli"].firstMatch.waitForExistence(timeout: 30), "workspace list")
-        sleep(3)
-        if app.staticTexts["Sample Projects"].firstMatch.exists, isPhone {
+        // 1. Projects (iPhone: sidebar list; iPad: sidebar + sessions of the first workspace)
+        guard app.staticTexts["weather-cli"].firstMatch.waitForExistence(timeout: 30) else {
+            shot("00-debug"); XCTFail("workspace list not shown"); return
+        }
+        sleep(2)
+        dismissSystemAlerts()
+        if !isPhone { showSidebar() }
+        if isPhone, app.staticTexts["Sample Projects"].firstMatch.exists {
             shot("01-projects")
             app.staticTexts["weather-cli"].firstMatch.tap()
+            sleep(2)
         }
         let unitsRow = row(containing: "units")
-        XCTAssertTrue(unitsRow.waitForExistence(timeout: 30), "history row")
-        sleep(2)
+        guard unitsRow.exists else { shot("00-debug2"); XCTFail("history row not shown"); return }
+        sleep(1)
         shot(isPhone ? "02-sessions" : "01-projects")
 
         // 2. Chat: resume the recorded session (markdown, tool calls, diff, test output)
         unitsRow.tap()
         sleep(10)
+        dismissSystemAlerts()
         shot("03-chat")
 
         // 3. Terminal: resume another history session in the terminal and send a line
-        if isPhone { goBack() }
+        if isPhone { goBack() } else { showSidebar() }
         let osloRow = row(containing: "Oslo")
-        let other: XCUIElement? = osloRow.waitForExistence(timeout: 15) ? osloRow : nil
-        if let other {
-            other.press(forDuration: 1.2)
-            let resume = app.buttons[lang == "en" ? "Resume in Terminal" : "在终端中恢复"].firstMatch
+        if osloRow.exists {
+            osloRow.press(forDuration: 1.2)
+            let resume = app.buttons[en ? "Resume in Terminal" : "在终端中恢复"].firstMatch
             if resume.waitForExistence(timeout: 5) {
                 resume.tap()
                 sleep(10)
                 let web = app.webViews.firstMatch
-                if web.waitForExistence(timeout: 10) {
+                if web.exists {
                     web.tap()
                     sleep(1)
                     app.typeText("What changed in the last commit?\n")
-                    sleep(4)
-                    if app.keyboards.firstMatch.exists { app.swipeDown(velocity: .fast) }
-                    sleep(2)
+                    sleep(5)
                 }
                 shot("04-terminal")
             }
         }
 
         // 4. Activity tab
-        let activity = app.buttons[lang == "en" ? "Activity" : "活动"].firstMatch
-        if activity.waitForExistence(timeout: 5) {
+        let activity = app.buttons[en ? "Activity" : "活动"].firstMatch
+        if activity.exists {
             activity.tap()
             sleep(3)
             shot("05-activity")
         }
     }
 
+    @MainActor private var isPhone: Bool { UIDevice.current.userInterfaceIdiom == .phone }
+
     /// A list row whose label contains `text` (SwiftUI buttons combine their children's labels).
     @MainActor
     private func row(containing text: String) -> XCUIElement {
         let p = NSPredicate(format: "label CONTAINS[c] %@", text)
         let b = app.buttons.matching(p).firstMatch
-        if b.waitForExistence(timeout: 20) { return b }
+        if b.waitForExistence(timeout: 15) { return b }
         let c = app.cells.containing(p).firstMatch
         if c.exists { return c }
         return app.staticTexts.matching(p).firstMatch
     }
 
-    @MainActor private var isPhone: Bool { UIDevice.current.userInterfaceIdiom == .phone }
+    @MainActor
+    private func showSidebar() {
+        if app.staticTexts["Sample Projects"].firstMatch.exists { return }
+        let p = NSPredicate(format: "identifier == 'ToggleSidebar' OR label IN {'Show Sidebar', '显示边栏', 'Sidebar', '边栏'}")
+        let b = app.buttons.matching(p).firstMatch
+        if b.exists { b.tap(); sleep(2) }
+    }
+
+    /// The notification permission prompt (and any other SpringBoard alert).
+    @MainActor
+    private func dismissSystemAlerts() {
+        let sb = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        for _ in 0..<3 {
+            let alert = sb.alerts.firstMatch
+            guard alert.waitForExistence(timeout: 3) else { return }
+            let allow = alert.buttons.matching(NSPredicate(format: "label IN {'Allow', '允许'}")).firstMatch
+            if allow.exists { allow.tap() } else { alert.buttons.element(boundBy: alert.buttons.count - 1).tap() }
+            sleep(1)
+        }
+    }
 
     @MainActor
     private func signInIfNeeded() {
@@ -98,6 +126,7 @@ final class ScreenshotTests: XCTestCase {
         pw.tap()
         pw.typeText(env["AH_PASSWORD"] ?? "")
         app.buttons["login.submit"].tap()
+        sleep(3)
     }
 
     @MainActor
