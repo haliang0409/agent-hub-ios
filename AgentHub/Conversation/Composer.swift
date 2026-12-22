@@ -42,6 +42,7 @@ struct ComposerBar: View {
                 .frame(minHeight: 50)
                 .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 25))
                 .glassEffectID("field", in: namespace)
+                .accessibilityIdentifier("composer.input")
 
             if busy {
                 Button(action: onStop) {
@@ -67,6 +68,7 @@ struct ComposerBar: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(Text("发送"))
+                .accessibilityIdentifier("composer.send")
                 .glassEffect(.regular.tint(Color.accentColor).interactive(), in: .circle)
                 .glassEffectID("send", in: namespace)
                 .contextMenu {

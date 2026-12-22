@@ -27,34 +27,61 @@ final class ScreenshotTests: XCTestCase {
         signInIfNeeded()
         dismissSystemAlerts()
 
-        // 1. Projects (iPhone: sidebar list; iPad: sidebar + sessions of the first workspace)
+        // 1. Projects and 2. sessions of a workspace
         guard app.staticTexts["weather-cli"].firstMatch.waitForExistence(timeout: 30) else {
             shot("00-debug"); XCTFail("workspace list not shown"); return
         }
         sleep(2)
         dismissSystemAlerts()
-        if !isPhone { showSidebar() }
-        if isPhone, app.staticTexts["Sample Projects"].firstMatch.exists {
-            shot("01-projects")
-            app.staticTexts["weather-cli"].firstMatch.tap()
-            sleep(2)
+        if isPhone {
+            if !app.staticTexts["Sample Projects"].firstMatch.exists { goBack() }
+            if app.staticTexts["Sample Projects"].firstMatch.exists {
+                shot("01-projects")
+                app.staticTexts["weather-cli"].firstMatch.tap()
+                sleep(2)
+            }
+        } else {
+            showSidebar()
         }
         let unitsRow = row(containing: "units")
         guard unitsRow.exists else { shot("00-debug2"); XCTFail("history row not shown"); return }
         sleep(1)
         shot(isPhone ? "02-sessions" : "01-projects")
 
-        // 2. Chat: resume the recorded session (markdown, tool calls, diff, test output)
+        // 3. Chat: resume the recorded session, send a message; the demo agent answers and asks for a permission
         unitsRow.tap()
-        sleep(10)
+        sleep(8)
         dismissSystemAlerts()
+        let input = app.descendants(matching: .any).matching(identifier: "composer.input").firstMatch
+        if input.waitForExistence(timeout: 10) {
+            input.tap()
+            input.typeText(en ? "Also document --units in the README" : "在 README 里补充 --units 的用法")
+            let send = app.buttons["composer.send"].firstMatch
+            if send.waitForExistence(timeout: 5) { send.tap() }
+            sleep(9)
+            if app.keyboards.firstMatch.exists { app.swipeDown(); sleep(1) }
+        }
         shot("03-chat")
 
-        // 3. Terminal: resume another history session in the terminal and send a line
-        if isPhone { goBack() } else { showSidebar() }
-        let osloRow = row(containing: "Oslo")
-        if osloRow.exists {
-            osloRow.press(forDuration: 1.2)
+        // 5. Activity tab (the session now waits for a decision)
+        let activity = app.buttons[en ? "Activity" : "活动"].firstMatch
+        if activity.exists {
+            activity.tap()
+            sleep(3)
+            shot("05-activity")
+        }
+
+        // 4. Terminal: resume another history session in the terminal and send a line
+        let sessions = app.buttons[en ? "Sessions" : "会话"].firstMatch
+        if sessions.exists { sessions.tap(); sleep(2) }
+        if isPhone {
+            for _ in 0..<2 where !row(containing: "Stale", timeout: 3).exists { goBack() }
+        } else {
+            showSidebar()
+        }
+        let staleRow = row(containing: "Stale")
+        if staleRow.exists {
+            staleRow.press(forDuration: 1.2)
             let resume = app.buttons[en ? "Resume in Terminal" : "在终端中恢复"].firstMatch
             if resume.waitForExistence(timeout: 5) {
                 resume.tap()
@@ -68,14 +95,8 @@ final class ScreenshotTests: XCTestCase {
                 }
                 shot("04-terminal")
             }
-        }
-
-        // 4. Activity tab
-        let activity = app.buttons[en ? "Activity" : "活动"].firstMatch
-        if activity.exists {
-            activity.tap()
-            sleep(3)
-            shot("05-activity")
+        } else {
+            shot("00-debug3")
         }
     }
 
@@ -83,10 +104,10 @@ final class ScreenshotTests: XCTestCase {
 
     /// A list row whose label contains `text` (SwiftUI buttons combine their children's labels).
     @MainActor
-    private func row(containing text: String) -> XCUIElement {
+    private func row(containing text: String, timeout: TimeInterval = 15) -> XCUIElement {
         let p = NSPredicate(format: "label CONTAINS[c] %@", text)
         let b = app.buttons.matching(p).firstMatch
-        if b.waitForExistence(timeout: 15) { return b }
+        if b.waitForExistence(timeout: timeout) { return b }
         let c = app.cells.containing(p).firstMatch
         if c.exists { return c }
         return app.staticTexts.matching(p).firstMatch
