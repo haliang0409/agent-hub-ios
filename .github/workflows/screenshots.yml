@@ -41,21 +41,32 @@ jobs:
       - name: Capture
         run: |
           OUT="$GITHUB_WORKSPACE/shots"; mkdir -p "$OUT"
-          RT=$(xcrun simctl list runtimes -j | python3 -c "import json,sys; r=[x for x in json.load(sys.stdin)['runtimes'] if x['platform']=='iOS' and x['isAvailable']]; r.sort(key=lambda x: [int(p) for p in x['version'].split('.')]); print(r[-1]['identifier'])")
-          echo "runtime $RT"
+          set +e
+          xcrun simctl list runtimes
           IFS=',' read -ra DEVS <<< "${{ inputs.devices }}"
           IFS=',' read -ra LANGS <<< "${{ inputs.languages }}"
           status=0
           for d in "${DEVS[@]}"; do
-            TYPE=$(xcrun simctl list devicetypes -j | python3 -c "import json,sys; n=sys.argv[1]; t=[x for x in json.load(sys.stdin)['devicetypes'] if x['name'].startswith(n)]; t.sort(key=lambda x: x['name']); print(t[-1]['identifier'] if t else '')" "$d")
-            [ -z "$TYPE" ] && { echo "::warning::no device type for $d"; xcrun simctl list devicetypes | grep -E "iPhone|iPad"; status=1; continue; }
+            # an existing simulator of that model on the newest iOS runtime
+            UDID=$(xcrun simctl list devices available -j | python3 -c "
+          import json, re, sys
+          n = sys.argv[1]; best = None
+          for rt, devs in json.load(sys.stdin)['devices'].items():
+              m = re.search(r'iOS-(\\d+)-(\\d+)', rt)
+              if not m: continue
+              v = (int(m.group(1)), int(m.group(2)))
+              for d in devs:
+                  if d['name'].startswith(n) and (best is None or v > best[0]): best = (v, d['udid'], d['name'], rt)
+          print(best[1] if best else '')
+          print(best, file=sys.stderr)" "$d")
+            [ -z "$UDID" ] && { echo "::warning::no simulator for $d"; xcrun simctl list devices available | grep -E "iPhone|iPad"; status=1; continue; }
             case "$d" in iPad*) KIND=ipad;; *) KIND=iphone;; esac
             for l in "${LANGS[@]}"; do
-              UDID=$(xcrun simctl create "shots-$KIND-$l" "$TYPE" "$RT")
+              xcrun simctl shutdown "$UDID" >/dev/null 2>&1; xcrun simctl erase "$UDID"
               xcrun simctl boot "$UDID"; xcrun simctl bootstatus "$UDID" -b >/dev/null
               xcrun simctl ui "$UDID" appearance light
               xcrun simctl status_bar "$UDID" override --time "9:41" --dataNetwork wifi --wifiMode active --wifiBars 3 --cellularMode active --cellularBars 4 --batteryState charged --batteryLevel 100
-              echo "== $d ($TYPE) $l"
+              echo "== $d ($UDID) $l"
               TEST_RUNNER_AH_LANG="$l" TEST_RUNNER_SCREENSHOT_DIR="$OUT" TEST_RUNNER_SCREENSHOT_PREFIX="$KIND-$l" \
               xcodebuild test-without-building \
                 -project AgentHub.xcodeproj -scheme AgentHub \
@@ -66,7 +77,7 @@ jobs:
               mkdir -p "$RUNNER_TEMP/att-$KIND-$l"
               xcrun xcresulttool export attachments --path "$RUNNER_TEMP/r-$KIND-$l.xcresult" --output-path "$RUNNER_TEMP/att-$KIND-$l" >/dev/null 2>&1 || true
               ls "$RUNNER_TEMP/att-$KIND-$l" || true
-              xcrun simctl shutdown "$UDID"; xcrun simctl delete "$UDID"
+              xcrun simctl shutdown "$UDID"
             done
           done
           # fallback: copy result-bundle attachments that are not on disk yet
